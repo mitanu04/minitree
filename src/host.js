@@ -7,6 +7,16 @@ const os = require('os');
 const git = require('./git');
 
 const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+// One spelling per folder: resolves symlinks/junctions and Windows short names (C:\Users\MIHAI~1\...),
+// so the same folder always compares equal however it was written.
+function canon(p) {
+  const abs = path.resolve(p);
+  try {
+    return fs.realpathSync.native(abs);
+  } catch {
+    return abs;
+  }
+}
 
 // Git operations the page may run. The first argument is always a repository from your list;
 // init and clone instead take a folder you just chose in the folder picker.
@@ -40,23 +50,23 @@ function createHost(env) {
     };
   }
   const saveStore = (s) => env.setState('store', { repos: s.repos, last: s.last });
-  const knownRepos = () => loadStore().repos.map((r) => path.resolve(r));
+  const knownRepos = () => loadStore().repos.map(canon);
 
   function requireRepo(p) {
     if (typeof p !== 'string' || !p) throw new Error('No repository selected.');
-    const abs = path.resolve(p);
+    const abs = canon(p);
     if (!knownRepos().some((r) => samePath(r, abs))) throw new Error('Repository is not in your list. Open it first.');
     return abs;
   }
   function requirePicked(p) {
     if (typeof p !== 'string' || !p) throw new Error('No folder selected.');
-    const abs = path.resolve(p);
+    const abs = canon(p);
     if (![...pickedFolders].some((f) => samePath(f, abs))) throw new Error('Choose the folder with the folder picker first.');
     return abs;
   }
   function requireInsideRepo(p) {
     if (typeof p !== 'string' || !p) throw new Error('No path.');
-    const abs = path.resolve(p);
+    const abs = canon(p);
     const ok = knownRepos().some((r) => {
       const rel = path.relative(r, abs);
       return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
@@ -109,13 +119,13 @@ function createHost(env) {
     'repo:setLast': (dir) => {
       const abs = requireRepo(dir);
       const s = loadStore();
-      s.last = s.repos.find((r) => samePath(path.resolve(r), abs)) || s.last;
+      s.last = s.repos.find((r) => samePath(canon(r), abs)) || s.last;
       saveStore(s);
     },
     'dialog:openFolder': async (title) => {
       const dir = await env.pickFolder(typeof title === 'string' ? title.slice(0, 120) : 'Open repository');
       if (!dir) return null;
-      pickedFolders.add(path.resolve(dir));
+      pickedFolders.add(canon(dir));
       return dir;
     },
     'shell:openPath': async (p) => {
@@ -151,7 +161,7 @@ function createHost(env) {
       if (op === 'clone') {
         const parent = requirePicked(args[1]);
         const dest = await git.clone(args[0], parent);
-        pickedFolders.add(path.resolve(dest)); // allow adding the fresh clone to the list
+        pickedFolders.add(canon(dest)); // allow adding the fresh clone to the list
         return dest;
       }
       if (typeof op !== 'string' || !REPO_OPS.has(op)) throw new Error(`Unknown operation ${op}`);

@@ -8,7 +8,8 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { createHost } = require('../src/host');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-host-'));
+// realpath: on Windows the temp folder is often a short name (C:\Users\MIHAI~1\...) while git reports the long one
+const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mt-host-')));
 const repo = path.join(tmp, 'repo');
 const outside = path.join(tmp, 'outside');
 fs.mkdirSync(repo);
@@ -80,6 +81,15 @@ const test = async (name, fn) => { await fn(); passed++; console.log('  ok  ' + 
     await ok('git', 'commit', repo, 'second', {});
     const log = await ok('git', 'log', repo, { limit: 50, scope: 'all', remotes: true });
     assert.strictEqual(log.commits.length, 2);
+  });
+  await test('same repository written another way (link / short name) is recognised', async () => {
+    const alias = path.join(tmp, 'alias');
+    try {
+      fs.symlinkSync(repo, alias, 'junction');
+    } catch {
+      return; // creating links not allowed here; nothing to check
+    }
+    await ok('git', 'status', alias);
   });
   await test('branch-name option injection refused', async () => {
     await blocked(/Invalid branch name/, 'git', 'checkout', repo, '--orphan=x');
