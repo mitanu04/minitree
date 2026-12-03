@@ -1,0 +1,149 @@
+{
+  "name": "minitree",
+  "displayName": "MiniTree",
+  "description": "A Sourcetree-style Git client inside VS Code: commit graph, history search, staging, stash, branches, Pull/Push/Fetch with options.",
+  "version": "0.5.0",
+  "publisher": "local",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Visualization"
+  ],
+  "keywords": [
+    "git",
+    "graph",
+    "sourcetree",
+    "history",
+    "stash"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:minitree"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In an untrusted workspace MiniTree does not open the workspace's repository automatically. Repositories you add yourself still work."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Runs git.exe on folders on disk."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "minitree.open",
+        "title": "Open MiniTree",
+        "category": "MiniTree",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "minitree.openWorkspaceRepo",
+        "title": "Open Current Workspace Repository",
+        "category": "MiniTree"
+      },
+      {
+        "command": "minitree.refresh",
+        "title": "Refresh",
+        "category": "MiniTree"
+      },
+      {
+        "command": "minitree.showChanges",
+        "title": "Show Changes",
+        "category": "MiniTree"
+      },
+      {
+        "command": "minitree.showHistory",
+        "title": "Show History",
+        "category": "MiniTree"
+      },
+      {
+        "command": "minitree.search",
+        "title": "Search Commits",
+        "category": "MiniTree"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "minitree.refresh",
+          "when": "activeWebviewPanelId == 'minitree'"
+        },
+        {
+          "command": "minitree.showChanges",
+          "when": "activeWebviewPanelId == 'minitree'"
+        },
+        {
+          "command": "minitree.showHistory",
+          "when": "activeWebviewPanelId == 'minitree'"
+        },
+        {
+          "command": "minitree.search",
+          "when": "activeWebviewPanelId == 'minitree'"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "minitree.open",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "minitree.open",
+          "when": "explorerResourceIsFolder && explorerResourceIsRoot",
+          "group": "z_minitree"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "minitree.open",
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g"
+      },
+      {
+        "command": "minitree.refresh",
+        "key": "f5",
+        "when": "activeWebviewPanelId == 'minitree'"
+      },
+      {
+        "command": "minitree.refresh",
+        "key": "ctrl+r",
+        "mac": "cmd+r",
+        "when": "activeWebviewPanelId == 'minitree'"
+      },
+      {
+        "command": "minitree.showChanges",
+        "key": "ctrl+1",
+        "mac": "cmd+1",
+        "when": "activeWebviewPanelId == 'minitree'"
+      },
+      {
+        "command": "minitree.showHistory",
+        "key": "ctrl+2",
+        "mac": "cmd+2",
+        "when": "activeWebviewPanelId == 'minitree'"
+      },
+      {
+        "command": "minitree.search",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "activeWebviewPanelId == 'minitree'"
+      }
+    ]
+  },
+  "scripts": {
+    "package": "vsce package --no-dependencies --allow-missing-repository",
+    "test": "node test/host.test.js"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.9.2"
+  }
+}

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>MiniTree</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="tabs" role="tablist" aria-label="Open repositories">
+    <div id="tab-list"></div>
+    <button id="tab-add" class="tab-add" title="Open / clone / create repository" aria-label="Add repository">+</button>
+  </div>
+
+  <header id="toolbar">
+    <div class="tb-group">
+      <button class="tb" id="tb-commit" title="Commit (go to Changes)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Commit</span></button>
+      <button class="tb" id="tb-pull" title="Pull"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 11l6 6 6-6M5 20h14"/></svg><span>Pull</span><b class="badge" id="badge-behind"></b></button>
+      <button class="tb" id="tb-push" title="Push"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V7M6 13l6-6 6 6M5 4h14"/></svg><span>Push</span><b class="badge" id="badge-ahead"></b></button>
+      <button class="tb" id="tb-fetch" title="Fetch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg><span>Fetch</span></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button class="tb" id="tb-branch" title="New branch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-5 4-10 6"/></svg><span>Branch</span></button>
+      <button class="tb" id="tb-merge" title="Merge a branch into current"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.5 6c5 0 7 2 7.5 4"/></svg><span>Merge</span></button>
+      <button class="tb" id="tb-stash" title="Stash uncommitted changes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM7 4h10M4 12h16"/></svg><span>Stash</span></button>
+    </div>
+    <div class="tb-spacer"></div>
+    <div class="tb-group">
+      <button class="tb icon-only" id="tb-terminal" title="Open terminal in repo" aria-label="Terminal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 18h8"/></svg></button>
+      <button class="tb icon-only" id="tb-explorer" title="Show in Explorer" aria-label="Show in Explorer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+      <button class="tb icon-only" id="tb-refresh" title="Refresh (F5)" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    </div>
+  </header>
+
+  <div id="app">
+    <aside id="sidebar">
+      <div class="side-scroll">
+        <div class="side-section">
+          <div class="side-head">WORKSPACE</div>
+          <div class="side-item nav" data-view="status"><span class="si-ic">✎</span>Changes<b class="count" id="status-count"></b></div>
+          <div class="side-item nav" data-view="history"><span class="si-ic">≡</span>History</div>
+        </div>
+        <div class="side-section">
+          <div class="side-head"><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>LOCAL BRANCHES</div>
+          <div id="branch-list"></div>
+        </div>
+        <div class="side-section">
+          <div id="remote-list"></div>
+        </div>
+        <div class="side-section">
+          <div class="side-head collapsible" data-target="stash-list">STASHES</div>
+          <div id="stash-list"></div>
+        </div>
+        <div class="side-section">
+          <div class="side-head collapsible" data-target="tag-list">TAGS</div>
+          <div id="tag-list"></div>
+        </div>
+      </div>
+    </aside>
+    <div class="vsplit" data-resize="sidebar"></div>
+
+    <main id="main">
+      <!-- Welcome -->
+      <section id="view-welcome" class="view">
+        <div class="welcome">
+          <div class="logo"><svg class="i logo-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-4 3-9.5 5"/></svg></div>
+          <h1>MiniTree</h1>
+          <p>Your personal Git client.</p>
+          <div class="welcome-actions">
+            <button class="btn primary" id="w-open">Open repository…</button>
+            <button class="btn" id="w-clone">Clone…</button>
+            <button class="btn" id="w-init">Create new…</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section id="view-history" class="view">
+        <div id="history-row">
+        <div id="history-top">
+          <div id="history-filter">
+            <select id="f-scope" title="Which branches to show in the graph">
+              <option value="all">All branches</option>
+              <option value="current">Current branch</option>
+            </select>
+            <label class="f-chk" title="Include remote-tracking branches (origin/…)"><input type="checkbox" id="f-remotes" checked /> Show remote branches</label>
+            <span class="tb-spacer"></span>
+            <select id="f-field" title="What to search">
+              <option value="any">Message, author or SHA</option>
+              <option value="message">Message</option>
+              <option value="author">Author</option>
+              <option value="sha">SHA</option>
+            </select>
+            <input type="search" id="f-search" placeholder="Search commits…  (Ctrl+F)" spellcheck="false" />
+          </div>
+          <div class="table-head">
+            <div class="c-graph">Graph</div>
+            <div class="c-desc">Description</div>
+            <div class="c-date">Date</div>
+            <div class="c-author">Author</div>
+            <div class="c-hash">Commit</div>
+          </div>
+          <div id="commit-list" tabindex="0"></div>
+        </div>
+        <div class="vsplit" data-resize="detailcol"></div>
+        <aside id="history-detail" aria-label="Selected commit">
+          <div id="commit-meta"></div>
+          <div id="commit-files" class="file-list"></div>
+          <div id="commit-diff" class="diff"></div>
+        </aside>
+        </div>
+      </section>
+
+      <!-- Stash viewer -->
+      <section id="view-stash" class="view">
+        <div id="stash-body">
+          <div id="stash-left">
+            <div id="stash-meta"></div>
+            <div id="stash-files" class="file-list"></div>
+          </div>
+          <div class="vsplit" data-resize="stash"></div>
+          <div id="stash-diff" class="diff"></div>
+        </div>
+      </section>
+
+      <!-- File status -->
+      <section id="view-status" class="view">
+        <div id="status-body">
+          <div id="status-lists">
+            <div class="list-panel">
+              <div class="list-head">
+                <span>Staged files <em id="staged-n"></em></span>
+                <button class="mini" id="unstage-all">Unstage all</button>
+              </div>
+              <div id="staged-list" class="file-list"></div>
+            </div>
+            <div class="hsplit" data-resize="lists"></div>
+            <div class="list-panel">
+              <div class="list-head">
+                <span>Unstaged files <em id="unstaged-n"></em></span>
+                <span>
+                  <button class="mini" id="discard-all" title="Discard all unstaged changes">Discard all</button>
+                  <button class="mini" id="stage-all">Stage all</button>
+                </span>
+              </div>
+              <div id="unstaged-list" class="file-list"></div>
+            </div>
+          </div>
+          <div class="vsplit" data-resize="status"></div>
+          <div id="status-diff" class="diff"></div>
+        </div>
+        <div id="commit-box">
+          <textarea id="commit-msg" placeholder="Commit message  (Ctrl+Enter to commit)"></textarea>
+          <div class="commit-row">
+            <label><input type="checkbox" id="amend" /> Amend last commit</label>
+            <label><input type="checkbox" id="push-after" /> Push changes immediately</label>
+            <div class="tb-spacer"></div>
+            <span id="commit-branch"></span>
+            <button class="btn primary" id="commit-btn">Commit</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="statusbar">
+    <span id="sb-branch"></span>
+    <span id="sb-state"></span>
+    <span class="tb-spacer"></span>
+    <span id="sb-msg"></span>
+    <span id="sb-legend" tabindex="0" aria-label="File status legend">
+      <span class="lg-chip"><span class="st A"></span><span class="st M"></span><span class="st D"></span>Legend</span>
+      <span class="lg-pop" role="tooltip"></span>
+    </span>
+  </footer>
+
+  <div id="ctx" class="ctx hidden"></div>
+  <div id="modal-wrap" class="hidden"><div id="modal"></div></div>
+  <div id="toasts"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+test/**
+node_modules/**
+.github/**
+media/_harness.html
+*.vsix
